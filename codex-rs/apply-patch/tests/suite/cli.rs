@@ -14,7 +14,7 @@ fn test_apply_patch_cli_add_and_update() -> anyhow::Result<()> {
     let file = "cli_test.txt";
     let absolute_path = tmp.path().join(file);
 
-    // 1) Add a file
+    // 1) Destructive Add is rejected by standalone CLI
     let add_patch = format!(
         r#"*** Begin Patch
 *** Add File: {file}
@@ -25,11 +25,11 @@ fn test_apply_patch_cli_add_and_update() -> anyhow::Result<()> {
         .arg(add_patch)
         .current_dir(tmp.path())
         .assert()
-        .success()
-        .stdout(format!("Success. Updated the following files:\nA {file}\n"));
-    assert_eq!(fs::read_to_string(&absolute_path)?, "hello\n");
+        .failure();
+    assert!(!absolute_path.exists());
 
-    // 2) Update the file
+    // 2) Update an existing file succeeds
+    fs::write(&absolute_path, "hello\n")?;
     let update_patch = format!(
         r#"*** Begin Patch
 *** Update File: {file}
@@ -55,7 +55,7 @@ fn test_apply_patch_cli_stdin_add_and_update() -> anyhow::Result<()> {
     let file = "cli_test_stdin.txt";
     let absolute_path = tmp.path().join(file);
 
-    // 1) Add a file via stdin
+    // 1) Destructive Add via stdin is rejected by standalone CLI
     let add_patch = format!(
         r#"*** Begin Patch
 *** Add File: {file}
@@ -66,11 +66,11 @@ fn test_apply_patch_cli_stdin_add_and_update() -> anyhow::Result<()> {
         .current_dir(tmp.path())
         .write_stdin(add_patch)
         .assert()
-        .success()
-        .stdout(format!("Success. Updated the following files:\nA {file}\n"));
-    assert_eq!(fs::read_to_string(&absolute_path)?, "hello\n");
+        .failure();
+    assert!(!absolute_path.exists());
 
-    // 2) Update the file via stdin
+    // 2) Update an existing file via stdin succeeds
+    fs::write(&absolute_path, "hello\n")?;
     let update_patch = format!(
         r#"*** Begin Patch
 *** Update File: {file}

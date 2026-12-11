@@ -46,6 +46,7 @@ fn managed_context_takes_precedence_over_legacy_landlock() {
         cwd,
         /*use_legacy_landlock*/ true,
         Some(&ManagedNetworkSandboxContext::default()),
+        /*allow_destructive_filesystem_effects*/ false,
     );
     assert_eq!(args.contains(&"--managed-network".to_string()), true);
     assert_eq!(args.contains(&"--use-legacy-landlock".to_string()), false);
@@ -65,6 +66,7 @@ fn permission_profile_flag_is_included() {
         cwd,
         /*use_legacy_landlock*/ true,
         /*managed_network*/ None,
+        /*allow_destructive_filesystem_effects*/ false,
     );
 
     assert_eq!(

@@ -49,7 +49,9 @@ fn windows_patch_matching_is_uri_native() {
             &context,
             PatchSandboxRoute::ExecutorManaged,
         ),
-        SafetyCheck::AutoApprove,
+        SafetyCheck::Reject {
+            reason: "destructive apply_patch requires a fresh human approval".to_string(),
+        },
     );
 }
 
@@ -89,11 +91,7 @@ fn full_disk_write_uses_executor_path_convention() {
                 &context,
                 PatchSandboxRoute::ExecutorManaged,
             ),
-            if full_disk_write {
-                SafetyCheck::AutoApprove
-            } else {
-                SafetyCheck::AskUser
-            },
+            SafetyCheck::AskUser,
         );
 
         // Literal aliases can override equally specific read grants, but never denies.
@@ -168,7 +166,7 @@ fn test_writable_roots_constraint() {
 }
 
 #[test]
-fn external_sandbox_auto_approves_in_on_request() {
+fn external_sandbox_rejects_destructive_on_request_without_enforcement() {
     let tmp = TempDir::new().unwrap();
     let cwd = tmp.path().abs();
     let cwd_uri = PathUri::from_abs_path(&cwd);
@@ -183,17 +181,24 @@ fn external_sandbox_auto_approves_in_on_request() {
     };
     let file_system_sandbox_policy = FileSystemSandboxPolicy::external_sandbox();
 
-    assert_eq!(
-        assess_patch_safety(
-            &add_inside,
-            AskForApproval::OnRequest,
-            &permission_profile,
-            &file_system_sandbox_policy,
-            &local_context(&cwd_uri),
-            PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled)
-        ),
-        SafetyCheck::AutoApprove
+    let actual = assess_patch_safety(
+        &add_inside,
+        AskForApproval::OnRequest,
+        &permission_profile,
+        &file_system_sandbox_policy,
+        &local_context(&cwd_uri),
+        PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled),
     );
+    if codex_sandboxing::get_platform_sandbox(/*windows_sandbox_enabled*/ false).is_some() {
+        assert_eq!(actual, SafetyCheck::AskUser);
+    } else {
+        assert_eq!(
+            actual,
+            SafetyCheck::Reject {
+                reason: "destructive apply_patch requires an enforceable sandbox".to_string(),
+            }
+        );
+    }
 }
 
 #[test]
@@ -276,7 +281,7 @@ fn granular_sandbox_approval_false_rejects_out_of_root_patch() {
             PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled),
         ),
         SafetyCheck::Reject {
-            reason: PATCH_REJECTED_OUTSIDE_PROJECT_REASON.to_string(),
+            reason: "destructive apply_patch requires a fresh human approval".to_string(),
         },
     );
 }
@@ -307,7 +312,7 @@ fn read_only_policy_rejects_patch_with_read_only_reason() {
             PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled),
         ),
         SafetyCheck::Reject {
-            reason: PATCH_REJECTED_READ_ONLY_REASON.to_string(),
+            reason: "destructive apply_patch requires a fresh human approval".to_string(),
         },
     );
 }

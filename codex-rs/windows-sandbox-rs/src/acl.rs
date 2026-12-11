@@ -422,9 +422,7 @@ pub unsafe fn dacl_has_write_deny_for_sid(p_dacl: *mut ACL, psid: *mut c_void) -
         | FILE_APPEND_DATA
         | FILE_WRITE_EA
         | FILE_WRITE_ATTRIBUTES
-        | GENERIC_WRITE_MASK
-        | DELETE
-        | FILE_DELETE_CHILD;
+        | GENERIC_WRITE_MASK;
     for i in 0..info.AceCount {
         let mut p_ace: *mut c_void = std::ptr::null_mut();
         if GetAce(p_dacl as *const ACL, i, &mut p_ace) == 0 {
@@ -501,8 +499,7 @@ unsafe fn dacl_has_deny_mask(p_dacl: *mut ACL, scope: DenyAceScope, deny_mask: u
 // Grant DELETE on each inheriting descendant instead of FILE_DELETE_CHILD on
 // its parent. A parent delete-child grant would bypass a direct deny-write ACE
 // on protected children such as `.git` or an explicit read-only subpath.
-const WRITE_ALLOW_MASK: u32 =
-    FILE_GENERIC_READ | FILE_GENERIC_WRITE | FILE_GENERIC_EXECUTE | DELETE;
+const WRITE_ALLOW_MASK: u32 = FILE_GENERIC_READ | FILE_GENERIC_WRITE | FILE_GENERIC_EXECUTE;
 
 unsafe fn dacl_allow_mask_needs_refresh(
     p_dacl: *mut ACL,
@@ -525,7 +522,12 @@ pub fn path_write_aces_need_refresh(path: &Path, psids: &[*mut c_void]) -> Resul
     unsafe {
         let (p_dacl, p_sd) = fetch_dacl_handle(path)?;
         let needs_refresh = psids.iter().any(|psid| {
-            dacl_allow_mask_needs_refresh(p_dacl, *psid, WRITE_ALLOW_MASK, FILE_DELETE_CHILD)
+            dacl_allow_mask_needs_refresh(
+                p_dacl,
+                *psid,
+                WRITE_ALLOW_MASK,
+                DELETE | FILE_DELETE_CHILD,
+            )
         });
         if !p_sd.is_null() {
             LocalFree(p_sd as HLOCAL);
@@ -687,14 +689,18 @@ pub unsafe fn ensure_allow_mask_aces(
 /// # Safety
 /// Caller must pass valid SID pointers and an existing path; free the returned security descriptor with `LocalFree`.
 pub unsafe fn ensure_allow_write_aces(path: &Path, sids: &[*mut c_void]) -> Result<bool> {
-    ensure_allow_mask_aces_with_inheritance_impl(
+    let mut changed = ensure_allow_mask_aces_with_inheritance_impl(
         path,
         sids,
         WRITE_ALLOW_MASK,
-        FILE_DELETE_CHILD,
+        DELETE | FILE_DELETE_CHILD,
         SET_ACCESS,
         CONTAINER_INHERIT_ACE | OBJECT_INHERIT_ACE,
-    )
+    )?;
+    for sid in sids {
+        changed |= add_deny_ace(path, *sid, DenyAceKind::Delete)?;
+    }
+    Ok(changed)
 }
 
 /// Adds an allow ACE granting read/write/execute to the given SID on the target path.
@@ -775,6 +781,7 @@ pub unsafe fn add_deny_write_ace(path: &Path, psid: *mut c_void) -> Result<bool>
 enum DenyAceKind {
     Read,
     Write,
+    Delete,
 }
 
 impl DenyAceKind {
@@ -791,6 +798,7 @@ impl DenyAceKind {
                     | DELETE
                     | FILE_DELETE_CHILD
             }
+            Self::Delete => DELETE | FILE_DELETE_CHILD,
         }
     }
 
@@ -798,6 +806,11 @@ impl DenyAceKind {
         match self {
             Self::Read => dacl_has_read_deny_for_sid(p_dacl, psid),
             Self::Write => dacl_has_write_deny_for_sid(p_dacl, psid),
+            Self::Delete => dacl_has_deny_mask(
+                p_dacl,
+                DenyAceScope::EffectiveForSid(psid),
+                DELETE | FILE_DELETE_CHILD,
+            ),
         }
     }
 }

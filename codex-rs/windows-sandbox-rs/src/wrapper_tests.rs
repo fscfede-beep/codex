@@ -68,6 +68,7 @@ fn windows_wrapper_args_round_trip() {
         deny_read_paths_override.as_slice(),
         deny_write_paths_override.as_slice(),
         temp.path(),
+        /*allow_destructive_filesystem_effects*/ false,
     )
     .expect("build wrapper args");
 

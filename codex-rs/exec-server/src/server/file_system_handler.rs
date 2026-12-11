@@ -299,17 +299,20 @@ impl FileSystemHandler {
         &self,
         params: FsRemoveParams,
     ) -> Result<FsRemoveResponse, JSONRPCErrorError> {
-        let recursive = params.recursive.unwrap_or(true);
-        let force = params.force.unwrap_or(true);
+        let Some(sandbox) = params.sandbox.as_ref() else {
+            return Err(invalid_request(
+                "fs/remove without a governed sandbox context is disabled; destructive filesystem deletion requires the governed tool path"
+                    .to_string(),
+            ));
+        };
         self.file_system
             .remove(
                 &params.path,
                 RemoveOptions {
-                    recursive,
-                    force,
-                    follow_symlinks: params.follow_symlinks.unwrap_or(true),
+                    recursive: params.recursive,
+                    force: params.force,
                 },
-                params.sandbox.as_ref(),
+                Some(sandbox),
             )
             .await
             .map_err(map_fs_error)?;
