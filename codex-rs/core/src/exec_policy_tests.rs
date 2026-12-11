@@ -684,13 +684,12 @@ async fn complex_shell_script_honors_restrictive_inner_rule() {
     let command = vec![
         "zsh".to_string(),
         "-lc".to_string(),
-        r#"set -e; target=/tmp/work; if test -e "$target"; then /bin/rm -- "$target"; fi"#.to_string(),
+        r#"set -e; target=/tmp/work; if test -e "$target"; then /bin/rm -- "$target"; fi"#
+            .to_string(),
     ];
 
     let requirement = exec_approval_requirement_for_command(ExecApprovalRequirementScenario {
-        policy_src: Some(
-            r#"prefix_rule(pattern=["rm"], decision="forbidden")"#.to_string(),
-        ),
+        policy_src: Some(r#"prefix_rule(pattern=["rm"], decision="forbidden")"#.to_string()),
         command,
         approval_policy: AskForApproval::OnRequest,
         permission_profile: PermissionProfile::Disabled,
@@ -716,9 +715,7 @@ async fn nested_shell_honors_restrictive_inner_rule() {
     ];
 
     let requirement = exec_approval_requirement_for_command(ExecApprovalRequirementScenario {
-        policy_src: Some(
-            r#"prefix_rule(pattern=["rm"], decision="forbidden")"#.to_string(),
-        ),
+        policy_src: Some(r#"prefix_rule(pattern=["rm"], decision="forbidden")"#.to_string()),
         command,
         approval_policy: AskForApproval::OnRequest,
         permission_profile: PermissionProfile::Disabled,
@@ -740,15 +737,13 @@ async fn complex_shell_does_not_gain_allow_from_literal_extraction() {
     let command = vec![
         "zsh".to_string(),
         "-lc".to_string(),
-        "rm -- /tmp/a; definitely_unknown_command".to_string(),
+        "if true; then rm -- /tmp/a; definitely_unknown_command; fi".to_string(),
     ];
 
     let requirement = exec_approval_requirement_for_command(ExecApprovalRequirementScenario {
-        policy_src: Some(
-            r#"prefix_rule(pattern=["rm"], decision="allow")"#.to_string(),
-        ),
+        policy_src: Some(r#"prefix_rule(pattern=["rm"], decision="allow")"#.to_string()),
         command: command.clone(),
-        approval_policy: AskForApproval::OnRequest,
+        approval_policy: AskForApproval::UnlessTrusted,
         permission_profile: PermissionProfile::read_only(),
         sandbox_permissions: SandboxPermissions::UseDefault,
         prefix_rule: None,

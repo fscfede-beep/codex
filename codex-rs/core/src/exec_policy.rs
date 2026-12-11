@@ -382,21 +382,19 @@ impl ExecPolicyManager {
         // Complex shell scripts are intentionally not reduced to allow decisions
         // from partial static parsing. We only use literal command extraction as
         // a one-way safety check: restrictive managed rules discovered inside an
-        // otherwise opaque script can still force Prompt/Forbidden.
-        if commands.len() == 1 && commands[0].as_slice() == command {
-            let extra_matches =
-                restrictive_literal_policy_matches(exec_policy.as_ref(), command, &match_options);
-            if !extra_matches.is_empty() {
-                evaluation.decision = std::cmp::max(
-                    evaluation.decision,
-                    extra_matches
-                        .iter()
-                        .map(RuleMatch::decision)
-                        .max()
-                        .expect("non-empty restrictive literal matches"),
-                );
-                evaluation.matched_rules.extend(extra_matches);
-            }
+        // otherwise opaque or nested shell script can still force Prompt/Forbidden.
+        let extra_matches =
+            restrictive_literal_policy_matches(exec_policy.as_ref(), command, &match_options);
+        if !extra_matches.is_empty() {
+            evaluation.decision = std::cmp::max(
+                evaluation.decision,
+                extra_matches
+                    .iter()
+                    .map(RuleMatch::decision)
+                    .max()
+                    .expect("non-empty restrictive literal matches"),
+            );
+            evaluation.matched_rules.extend(extra_matches);
         }
 
         let requested_amendment = if auto_amendment_allowed {
@@ -937,9 +935,7 @@ fn restrictive_literal_policy_matches(
         .into_iter()
         .flat_map(|command| {
             policy.matches_for_command_with_options(
-                &command,
-                /*heuristics_fallback*/ None,
-                options,
+                &command, /*heuristics_fallback*/ None, options,
             )
         })
         .filter(|rule_match| {

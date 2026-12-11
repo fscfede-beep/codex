@@ -549,12 +549,13 @@ mod tests {
         ];
 
         let parsed = parse_shell_lc_literal_commands(&command).expect("valid shell");
-        assert!(parsed.iter().any(|cmd| cmd == &vec![
-            "rm".to_string(),
-            "--".to_string(),
-            "/tmp/a".to_string(),
-            "/tmp/b".to_string(),
-        ]));
+        assert!(parsed.iter().any(|cmd| cmd
+            == &vec![
+                "rm".to_string(),
+                "--".to_string(),
+                "/tmp/a".to_string(),
+                "/tmp/b".to_string(),
+            ]));
     }
 
     #[test]
