@@ -310,7 +310,15 @@ fn destructive_interactive_classifier_is_conservative() {
         codex_shell_command::DangerousCommandPlatform::Posix,
     ));
     assert!(codex_shell_command::is_destructive_interactive_input(
-        "python -c 'import os; os.remove("x")'",
+        "/bin/rm -rf build",
+        codex_shell_command::DangerousCommandPlatform::Posix,
+    ));
+    assert!(codex_shell_command::is_destructive_interactive_input(
+        "/usr/bin/rm -rf build",
+        codex_shell_command::DangerousCommandPlatform::Posix,
+    ));
+    assert!(codex_shell_command::is_destructive_interactive_input(
+        r#"python -c 'import os; os.remove("x")'"#,
         codex_shell_command::DangerousCommandPlatform::Posix,
     ));
     assert!(codex_shell_command::is_destructive_interactive_input(

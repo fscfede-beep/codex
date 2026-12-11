@@ -196,13 +196,18 @@ impl ProcessEntry {
 
         let input_is_control_only = input.chars().all(char::is_control);
         let filesystem_is_unrestricted = self
+            .permissions
             .policy
             .sandbox
             .permissions
             .file_system_sandbox_policy()
             .has_full_disk_write_access_for_convention(self.cwd.infer_path_convention());
-        let unrestricted_terminal = self.policy.sandbox.permissions == PermissionProfile::Disabled
-            || self.launch_permissions.requires_escalated_permissions()
+        let unrestricted_terminal = self.permissions.policy.sandbox.permissions
+            == PermissionProfile::Disabled
+            || self
+                .permissions
+                .launch_permissions
+                .requires_escalated_permissions()
             || filesystem_is_unrestricted;
 
         // A terminal with unrestricted filesystem write authority is an interactive command channel.

@@ -204,18 +204,21 @@ pub fn is_destructive_interactive_input(input: &str, platform: DangerousCommandP
         return false;
     }
 
-    let words = || trimmed
-        .split(|c: char| {
-            c.is_ascii_whitespace()
-                || matches!(c, ';' | '|' | '&' | '>' | '<' | '(' | ')' | '{' | '}')
-        })
-        .filter(|word| !word.is_empty());
+    let words = || {
+        trimmed
+            .split(|c: char| {
+                c.is_ascii_whitespace()
+                    || matches!(c, ';' | '|' | '&' | '>' | '<' | '(' | ')' | '{' | '}')
+            })
+            .filter(|word| !word.is_empty())
+    };
 
     match platform {
         DangerousCommandPlatform::Posix => {
             if words().any(|word| {
+                let basename = word.rsplit('/').next().unwrap_or(word);
                 matches!(
-                    word,
+                    basename,
                     "rm" | "unlink" | "rmdir" | "shred" | "truncate" | "mv"
                 )
             }) {
