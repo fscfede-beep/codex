@@ -641,6 +641,7 @@ async fn pruning_does_not_evict_live_process_while_exited_process_is_finalizing(
                     /*internal_permissions*/ None,
                 ),
                 network_approval: None,
+                pending_stdin_line: String::new(),
                 session: std::sync::Weak::new(),
                 last_used: if is_exited {
                     now - Duration::from_secs(1)

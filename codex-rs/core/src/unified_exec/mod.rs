@@ -200,6 +200,7 @@ struct ProcessEntry {
     environment_id: String,
     permissions: TerminalPermissions,
     network_approval: Option<DeferredNetworkApproval>,
+    pending_stdin_line: String,
     session: Weak<Session>,
     last_used: tokio::time::Instant,
 }

@@ -157,6 +157,7 @@ async fn exec_command_with_tty(
                 /*internal_permissions*/ None,
             ),
             network_approval: None,
+            pending_stdin_line: String::new(),
             session: Arc::downgrade(session),
             last_used: started_at,
         };
@@ -633,6 +634,7 @@ async fn terminating_initial_exec_command_rechecks_initial_response_state() -> a
                 /*internal_permissions*/ None,
             ),
             network_approval: None,
+            pending_stdin_line: String::new(),
             session: Arc::downgrade(&session),
             last_used: Instant::now(),
         },
@@ -718,6 +720,7 @@ async fn terminating_during_stdin_poll_returns_exited_response() -> anyhow::Resu
                 /*internal_permissions*/ None,
             ),
             network_approval: None,
+            pending_stdin_line: String::new(),
             session: Arc::downgrade(&session),
             last_used,
         },
