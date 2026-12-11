@@ -370,11 +370,7 @@ pub(crate) trait ToolRuntime<Req, Out>: Approvable<Req> + Sandboxable {
         base
     }
 
-    fn escalate_on_failure_for_attempt(
-        &self,
-        _req: &Req,
-        base: bool,
-    ) -> bool {
+    fn escalate_on_failure_for_attempt(&self, _req: &Req, base: bool) -> bool {
         base
     }
 

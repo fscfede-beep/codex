@@ -97,15 +97,9 @@ fn destructive_request_forces_governed_sandbox_and_narrows_profile() {
     );
     assert!(!runtime.escalate_on_failure_for_attempt(&req, true));
 
-    let narrowed = runtime.permission_profile_for_attempt(
-        &req,
-        &PermissionProfile::Disabled,
-        &[path_uri],
-    );
-    assert!(matches!(
-        narrowed,
-        PermissionProfile::Managed { .. }
-    ));
+    let narrowed =
+        runtime.permission_profile_for_attempt(&req, &PermissionProfile::Disabled, &[path_uri]);
+    assert!(matches!(narrowed, PermissionProfile::Managed { .. }));
 }
 
 #[tokio::test]

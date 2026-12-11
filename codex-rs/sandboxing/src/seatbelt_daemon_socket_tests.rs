@@ -70,6 +70,7 @@ assert p.recv(2) == b'ok'
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[AbsolutePathBuf::from_absolute_path(root).unwrap()],
+        allow_destructive_filesystem_effects: false,
     })
     .unwrap();
     let output = Command::new(MACOS_PATH_TO_SEATBELT_EXECUTABLE)

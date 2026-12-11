@@ -30,6 +30,7 @@ pub fn create_linux_sandbox_command_args_for_permission_profile(
     sandbox_policy_cwd: &Path,
     use_legacy_landlock: bool,
     managed_network: Option<&ManagedNetworkSandboxContext>,
+    allow_destructive_filesystem_effects: bool,
 ) -> Vec<String> {
     let permission_profile_json = serde_json::to_string(permission_profile)
         .unwrap_or_else(|err| panic!("failed to serialize permission profile: {err}"));
@@ -60,6 +61,9 @@ pub fn create_linux_sandbox_command_args_for_permission_profile(
             serde_json::to_string(managed_network)
                 .unwrap_or_else(|err| panic!("failed to serialize managed network context: {err}")),
         );
+    }
+    if allow_destructive_filesystem_effects {
+        linux_cmd.push("--allow-destructive-filesystem-effects".to_string());
     }
     linux_cmd.push("--".to_string());
     linux_cmd.extend(command);

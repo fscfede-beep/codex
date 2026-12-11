@@ -56,13 +56,11 @@ fn test_apply_patch_cli_applies_multiple_operations() -> anyhow::Result<()> {
 
     let patch = "*** Begin Patch\n*** Add File: nested/new.txt\n+created\n*** Delete File: delete.txt\n*** Update File: modify.txt\n@@\n-line2\n+changed\n*** End Patch";
 
-    run_apply_patch_in_dir(tmp.path(), patch)?.success().stdout(
-        "Success. Updated the following files:\nA nested/new.txt\nM modify.txt\nD delete.txt\n",
-    );
+    run_apply_patch_in_dir(tmp.path(), patch)?.failure();
 
-    assert_eq!(fs::read_to_string(add_path)?, "created\n");
-    assert_eq!(fs::read_to_string(&modify_path)?, "line1\nchanged\n");
-    assert!(!delete_path.exists());
+    assert!(!add_path.exists());
+    assert_eq!(fs::read_to_string(&modify_path)?, "line1\nline2\n");
+    assert!(delete_path.exists());
 
     Ok(())
 }
