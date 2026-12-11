@@ -496,12 +496,9 @@ pub async fn default_branch_name(cwd: &Path) -> Option<String> {
 
 /// Attempt to determine the repository's default branch name from local branches.
 async fn git_ref_exists(cwd: &Path, reference: &str) -> bool {
-    run_git_command_with_timeout(
-        &["rev-parse", "--verify", "--quiet", reference],
-        cwd,
-    )
-    .await
-    .is_some_and(|output| output.status.success())
+    run_git_command_with_timeout(&["rev-parse", "--verify", "--quiet", reference], cwd)
+        .await
+        .is_some_and(|output| output.status.success())
 }
 
 async fn get_default_branch_local(cwd: &Path) -> Option<String> {
@@ -1028,7 +1025,11 @@ mod tests {
 
         assert!(
             std::process::Command::new("git")
-                .args(["config", "core.sshCommand", helper.to_str().expect("helper path")])
+                .args([
+                    "config",
+                    "core.sshCommand",
+                    helper.to_str().expect("helper path")
+                ])
                 .current_dir(&repo)
                 .status()
                 .expect("configure repository ssh command")
@@ -1046,6 +1047,7 @@ mod tests {
         let vulnerable = std::process::Command::new("git")
             .env_remove("GIT_ALLOW_PROTOCOL")
             .env_remove("GIT_NO_LAZY_FETCH")
+            .env_remove("GIT_SSH_COMMAND")
             .args([
                 "-c",
                 crate::SAFE_BARE_REPOSITORY_CONFIG,
@@ -1058,7 +1060,10 @@ mod tests {
             .expect("run vulnerable git command");
         assert!(!vulnerable.success(), "fake remote should fail");
 
-        assert!(marker.exists(), "repository-controlled ssh helper should execute");
+        assert!(
+            marker.exists(),
+            "repository-controlled ssh helper should execute"
+        );
 
         std::fs::remove_file(&marker).expect("clear ssh canary marker");
 
@@ -1347,7 +1352,9 @@ mod tests {
             vec![
                 "config --null --get core.fsmonitor".to_string(),
                 "version --build-options".to_string(),
-                format!("-c {disabled_hooks} -c core.fsmonitor=true -c core.sshCommand= status --porcelain"),
+                format!(
+                    "-c {disabled_hooks} -c core.fsmonitor=true -c core.sshCommand= status --porcelain"
+                ),
             ]
         );
     }
