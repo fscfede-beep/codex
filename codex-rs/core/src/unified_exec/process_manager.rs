@@ -902,7 +902,7 @@ impl UnifiedExecProcessManager {
             .active_turn_context_and_strict_auto_review()
             .await
             .is_some_and(|(_, _, strict)| strict);
-        let approval = {
+        let (approval, next_pending_stdin_line) = {
             let store = self.process_store.lock().await;
             let entry = store
                 .processes
@@ -992,6 +992,16 @@ impl UnifiedExecProcessManager {
             } else {
                 match process.write(request.input.as_bytes()).await {
                     Ok(()) => {
+                        {
+                            let mut store = self.process_store.lock().await;
+                            if let Some(entry) = store
+                                .processes
+                                .get_mut(&process_id)
+                                .filter(|entry| Arc::ptr_eq(&entry.process, &locked_process))
+                            {
+                                entry.pending_stdin_line = next_pending_stdin_line;
+                            }
+                        }
                         // Give the remote process a brief window to react so that we are
                         // more likely to capture its output in the poll below.
                         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -1221,6 +1231,7 @@ impl UnifiedExecProcessManager {
             environment_id,
             permissions,
             network_approval,
+            pending_stdin_line: String::new(),
             session: Arc::downgrade(&context.session),
             last_used: started_at,
         };

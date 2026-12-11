@@ -61,7 +61,10 @@ fn proxy_bypass_requires_review_even_when_permissions_match() -> anyhow::Result<
         permissions.review_requirement(&permissions.policy, &baseline),
         Ok(expected)
     );
-    insta::assert_snapshot!("proxy_bypass", permissions.approval_reason(expected, false)?);
+    insta::assert_snapshot!(
+        "proxy_bypass",
+        permissions.approval_reason(expected, false)?
+    );
     Ok(())
 }
 
@@ -142,7 +145,10 @@ async fn captured_network_changes_require_review() -> anyhow::Result<()> {
         permissions.review_requirement(&current, environment.permission_profile()),
         Ok(expected)
     );
-    insta::assert_snapshot!("network_mode", permissions.approval_reason(expected, false)?);
+    insta::assert_snapshot!(
+        "network_mode",
+        permissions.approval_reason(expected, false)?
+    );
 
     environment.config_mut().network_policy = Some(EnvironmentNetworkPolicy::from_config(
         &proxy, /*managed_allowed_domains_only*/ false,
@@ -196,7 +202,10 @@ async fn internal_grants_require_review_without_exposing_paths() -> anyhow::Resu
         Ok(expected)
     );
     assert_eq!(permissions.additional_permissions, None);
-    insta::assert_snapshot!("internal_grant", permissions.approval_reason(expected, false)?);
+    insta::assert_snapshot!(
+        "internal_grant",
+        permissions.approval_reason(expected, false)?
+    );
     Ok(())
 }
 
@@ -331,3 +340,26 @@ fn destructive_interactive_classifier_is_conservative() {
     ));
 }
 
+#[test]
+fn split_stdin_writes_assemble_before_newline_and_detect_destructive_input() {
+    let (assembled_1, pending_1, overflow_1) = assemble_pending_stdin("", "rm ");
+    assert!(!overflow_1);
+    assert_eq!(pending_1, "rm ");
+    assert!(!codex_shell_command::is_destructive_interactive_input(
+        &assembled_1,
+        codex_shell_command::DangerousCommandPlatform::Posix,
+    ));
+
+    let (assembled_2, pending_2, overflow_2) = assemble_pending_stdin(&pending_1, "-rf build\n");
+    assert!(!overflow_2);
+    assert_eq!(assembled_2, "rm -rf build");
+    assert_eq!(pending_2, "");
+    assert!(codex_shell_command::is_destructive_interactive_input(
+        &assembled_2,
+        codex_shell_command::DangerousCommandPlatform::Posix,
+    ));
+
+    let (assembled_cancel, pending_cancel, _) = assemble_pending_stdin("rm -rf ", "\u{3}echo ok\n");
+    assert_eq!(assembled_cancel, "echo ok");
+    assert_eq!(pending_cancel, "");
+}

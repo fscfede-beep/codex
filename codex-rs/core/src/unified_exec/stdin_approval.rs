@@ -20,9 +20,9 @@ use codex_protocol::models::PermissionProfile;
 use codex_protocol::models::SandboxPermissions;
 use codex_protocol::permissions::NetworkSandboxPolicy;
 use codex_sandboxing::policy_transforms::effective_permission_profile;
+use codex_sandboxing::policy_transforms::merge_permission_profiles;
 use codex_shell_command::DangerousCommandPlatform;
 use codex_shell_command::is_destructive_interactive_input;
-use codex_sandboxing::policy_transforms::merge_permission_profiles;
 
 #[derive(Clone, Copy)]
 pub(crate) enum TerminalSandboxSource {
@@ -183,15 +183,53 @@ impl TerminalPermissions {
     }
 }
 
+const MAX_PENDING_STDIN_LINE_BYTES: usize = 16 * 1024;
+
+pub(super) fn assemble_pending_stdin(pending: &str, input: &str) -> (String, String, bool) {
+    let mut completed_lines: Vec<String> = Vec::new();
+    let mut current_line = String::with_capacity(pending.len().saturating_add(input.len()));
+    let mut overflowed = false;
+
+    for ch in pending.chars().chain(input.chars()) {
+        match ch {
+            '\u{3}' | '\u{15}' => {
+                current_line.clear();
+            }
+            '\u{8}' | '\u{7f}' => {
+                current_line.pop();
+            }
+            '\r' | '\n' => {
+                if !current_line.is_empty() {
+                    completed_lines.push(std::mem::take(&mut current_line));
+                }
+            }
+            _ => {
+                if current_line.len().saturating_add(ch.len_utf8()) <= MAX_PENDING_STDIN_LINE_BYTES
+                {
+                    current_line.push(ch);
+                } else {
+                    overflowed = true;
+                }
+            }
+        }
+    }
+
+    let next_pending = current_line.clone();
+    if !current_line.is_empty() {
+        completed_lines.push(current_line);
+    }
+    (completed_lines.join("\n"), next_pending, overflowed)
+}
+
 impl ProcessEntry {
     pub(super) fn stdin_approval(
         &self,
         context: &UnifiedExecContext,
         input: &str,
         strict_auto_review: bool,
-    ) -> Result<Option<(ApprovalAction, String)>, UnifiedExecError> {
+    ) -> Result<(Option<(ApprovalAction, String)>, String), UnifiedExecError> {
         if input.is_empty() || (!self.tty && input == "\u{3}") {
-            return Ok(None);
+            return Ok((None, self.pending_stdin_line.clone()));
         }
 
         let input_is_control_only = input.chars().all(char::is_control);
@@ -221,10 +259,16 @@ impl ProcessEntry {
         }
 
         let platform = match self.cwd.infer_path_convention() {
-            Some(codex_utils_path_uri::PathConvention::Windows) => DangerousCommandPlatform::Windows,
+            Some(codex_utils_path_uri::PathConvention::Windows) => {
+                DangerousCommandPlatform::Windows
+            }
             _ => DangerousCommandPlatform::Posix,
         };
-        let destructive_input = is_destructive_interactive_input(input, platform);
+        let (assembled_input, next_pending, overflowed) =
+            assemble_pending_stdin(&self.pending_stdin_line, input);
+        let destructive_input = overflowed
+            || is_destructive_interactive_input(input, platform)
+            || is_destructive_interactive_input(&assembled_input, platform);
 
         if !destructive_input
             && !context
@@ -232,7 +276,7 @@ impl ProcessEntry {
                 .features()
                 .enabled(Feature::WriteStdinApproval)
         {
-            return Ok(None);
+            return Ok((None, next_pending));
         }
         let environment = context
             .step_context
@@ -261,7 +305,7 @@ impl ProcessEntry {
             && sandbox_permissions == SandboxPermissions::UseDefault
             && !strict_auto_review
         {
-            return Ok(None);
+            return Ok((None, next_pending));
         }
         // Manual approvals shell-quote the input, which cannot preserve NUL bytes.
         if input.contains('\0') {
@@ -272,18 +316,23 @@ impl ProcessEntry {
         let reason = permissions
             .approval_reason(sandbox_permissions, destructive_input)
             .map_err(approval_error)?;
+        let reviewed_input = if destructive_input && !self.pending_stdin_line.is_empty() {
+            assembled_input
+        } else {
+            input.to_string()
+        };
         let action = ApprovalAction::WriteStdin {
             id: self.call_id.clone(),
             approval_id: context.call_id.clone(),
             environment_id: self.environment_id.clone(),
             process_id: self.process_id,
-            input: input.to_string(),
+            input: reviewed_input,
             cwd: self.cwd.clone(),
             tty: self.tty,
             sandbox_permissions,
             additional_permissions: permissions.additional_permissions.clone(),
         };
-        Ok(Some((action, reason)))
+        Ok((Some((action, reason)), next_pending))
     }
 }
 
