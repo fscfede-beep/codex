@@ -1042,7 +1042,7 @@ pub(crate) fn create_seatbelt_command_args_with_profile(
     } else {
         // file-write-unlink covers unlink and rename. A deny over the whole sandbox
         // keeps write capability separate from delete capability.
-        "(deny file-write-unlink (subpath "/"))".to_string()
+        r#"(deny file-write-unlink (subpath "/"))"#.to_string()
     };
 
     let proxy = proxy_policy_inputs(
