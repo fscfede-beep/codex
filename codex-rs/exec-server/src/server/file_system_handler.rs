@@ -299,7 +299,7 @@ impl FileSystemHandler {
         _params: FsRemoveParams,
     ) -> Result<FsRemoveResponse, JSONRPCErrorError> {
         Err(invalid_request(
-            "fs/remove is disabled because this RPC has no scoped deletion authority",
+            "fs/remove is disabled because this RPC has no scoped deletion authority".to_string(),
         ))
     }
 
