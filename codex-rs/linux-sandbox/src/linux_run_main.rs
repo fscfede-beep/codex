@@ -148,7 +148,11 @@ pub struct LandlockCommand {
     pub no_proc: bool,
 
     /// Internal: permit filesystem deletion for trusted filesystem-helper launches.
-    #[arg(long = "allow-destructive-filesystem-effects", hide = true, default_value_t = false)]
+    #[arg(
+        long = "allow-destructive-filesystem-effects",
+        hide = true,
+        default_value_t = false
+    )]
     pub allow_destructive_filesystem_effects: bool,
 
     /// Full command args to run under the Linux sandbox helper.
@@ -355,6 +359,7 @@ pub fn run_main() -> ! {
         /*apply_landlock_fs*/ true,
         managed_network.as_ref(),
         /*proxy_routing_active*/ false,
+        !allow_destructive_filesystem_effects,
     ) {
         panic!("error applying legacy Linux sandbox restrictions: {e:?}");
     }
@@ -1562,6 +1567,9 @@ fn build_inner_seccomp_command(args: InnerSeccompCommandArgs<'_>) -> Vec<String>
         permission_profile_json,
         "--apply-seccomp-then-exec".to_string(),
     ]);
+    if allow_destructive_filesystem_effects {
+        inner.push("--allow-destructive-filesystem-effects".to_string());
+    }
     if let Some(managed_network) = managed_network {
         inner.push("--managed-network".to_string());
         inner.push(

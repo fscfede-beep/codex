@@ -162,9 +162,7 @@ pub(crate) enum ApprovalCacheKey {
     ApplyPatch(ApplyPatchApprovalKey),
 }
 
-fn apply_patch_changes_are_destructive(
-    changes: &HashMap<PathBuf, FileChange>,
-) -> bool {
+fn apply_patch_changes_are_destructive(changes: &HashMap<PathBuf, FileChange>) -> bool {
     changes.values().any(|change| {
         matches!(
             change,

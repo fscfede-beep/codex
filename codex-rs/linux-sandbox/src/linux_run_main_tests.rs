@@ -612,6 +612,7 @@ fn managed_proxy_inner_command_includes_route_spec() {
             managed_network: Some(managed_network.clone()),
             proxy_route_spec: Some("{\"routes\":[]}".to_string()),
             command: vec!["/bin/true".to_string()],
+            allow_destructive_filesystem_effects: false,
         });
 
         assert!(args.iter().any(|arg| arg == "--proxy-route-spec"));
@@ -665,6 +666,7 @@ fn inner_command_includes_permission_profile_flag() {
         managed_network: None,
         proxy_route_spec: None,
         command: vec!["/bin/true".to_string()],
+        allow_destructive_filesystem_effects: false,
     });
 
     assert!(args.iter().any(|arg| arg == "--permission-profile"));
@@ -684,6 +686,7 @@ fn non_managed_inner_command_omits_route_spec() {
         managed_network: None,
         proxy_route_spec: None,
         command: vec!["/bin/true".to_string()],
+        allow_destructive_filesystem_effects: false,
     });
 
     assert!(!args.iter().any(|arg| arg == "--proxy-route-spec"));
@@ -703,6 +706,7 @@ fn managed_proxy_inner_command_requires_route_spec() {
             managed_network: Some(ManagedNetworkSandboxContext::default()),
             proxy_route_spec: None,
             command: vec!["/bin/true".to_string()],
+            allow_destructive_filesystem_effects: false,
         })
     });
     assert!(result.is_err());

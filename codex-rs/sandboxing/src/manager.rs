@@ -447,7 +447,8 @@ impl SandboxManager {
                         environment_id,
                         network,
                         extra_allow_unix_sockets: &[],
-                        allow_destructive_filesystem_effects: self.allow_destructive_filesystem_effects,
+                        allow_destructive_filesystem_effects: self
+                            .allow_destructive_filesystem_effects,
                     },
                     self.seatbelt_profile,
                     self.allowed_symlinked_codex_home.as_ref(),
@@ -581,6 +582,7 @@ impl SandboxManager {
                 workspace_roots,
                 codex_home,
                 proxy_settings_mode,
+                self.allow_destructive_filesystem_effects,
             )?;
         }
         Ok(request)
@@ -593,6 +595,7 @@ fn wrap_windows_sandbox_exec_request_for_direct_spawn(
     workspace_roots: &[AbsolutePathBuf],
     codex_home: &Path,
     proxy_settings_mode: codex_windows_sandbox::WindowsSandboxProxySettingsMode,
+    allow_destructive_filesystem_effects: bool,
 ) -> Result<(), SandboxTransformError> {
     // TODO(anp): Keep PathUri through the Windows sandbox wrapper boundary.
     let native_cwd =
@@ -683,7 +686,7 @@ fn wrap_windows_sandbox_exec_request_for_direct_spawn(
             deny_read_paths_override,
             deny_write_paths_override,
             codex_home,
-            self.allow_destructive_filesystem_effects,
+            allow_destructive_filesystem_effects,
         )
         .map_err(|err| SandboxTransformError::WindowsSandboxPreparation(err.to_string()))?;
 

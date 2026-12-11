@@ -45,7 +45,8 @@ fn test_standalone_exec_cli_can_use_apply_patch() -> anyhow::Result<()> {
 }
 
 #[test]
-fn hidden_arg0_apply_patch_rejects_destructive_delete_before_filesystem_mutation() -> anyhow::Result<()> {
+fn hidden_arg0_apply_patch_rejects_destructive_delete_before_filesystem_mutation()
+-> anyhow::Result<()> {
     let tmp = tempdir()?;
     let target = tmp.path().join("protected.txt");
     fs::write(&target, "must survive\n")?;

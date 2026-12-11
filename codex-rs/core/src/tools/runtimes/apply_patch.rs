@@ -94,18 +94,26 @@ impl ApplyPatchRuntime {
             return None;
         }
 
-        let permissions = if req.action.is_destructive() {
-            PermissionProfile::workspace_write_with_path_uris(
-                attempt.workspace_roots,
-                NetworkSandboxPolicy::Restricted,
-                /*exclude_tmpdir_env_var*/ true,
-                /*exclude_slash_tmp*/ true,
-            )
-        } else {
-            effective_permission_profile(
+        let permissions = {
+            let base_permissions = effective_permission_profile(
                 attempt.exec_server_permissions,
                 req.additional_permissions.as_ref(),
-            )
+            );
+            if req.action.is_destructive()
+                && matches!(
+                    base_permissions,
+                    PermissionProfile::FullAccess | PermissionProfile::External { .. }
+                )
+            {
+                PermissionProfile::workspace_write_with_path_uris(
+                    attempt.workspace_roots,
+                    NetworkSandboxPolicy::Restricted,
+                    /*exclude_tmpdir_env_var*/ true,
+                    /*exclude_slash_tmp*/ true,
+                )
+            } else {
+                base_permissions
+            }
         };
         Some(FileSystemSandboxContext {
             permissions,
@@ -176,11 +184,7 @@ impl ToolRuntime<ApplyPatchRequest, ApplyPatchRuntimeOutput> for ApplyPatchRunti
         }
     }
 
-    fn escalate_on_failure_for_attempt(
-        &self,
-        req: &ApplyPatchRequest,
-        base: bool,
-    ) -> bool {
+    fn escalate_on_failure_for_attempt(&self, req: &ApplyPatchRequest, base: bool) -> bool {
         if req.action.is_destructive() {
             false
         } else {
@@ -194,7 +198,12 @@ impl ToolRuntime<ApplyPatchRequest, ApplyPatchRuntimeOutput> for ApplyPatchRunti
         base: &PermissionProfile,
         workspace_roots: &[PathUri],
     ) -> PermissionProfile {
-        if req.action.is_destructive() {
+        if req.action.is_destructive()
+            && matches!(
+                base,
+                PermissionProfile::FullAccess | PermissionProfile::External { .. }
+            )
+        {
             PermissionProfile::workspace_write_with_path_uris(
                 workspace_roots,
                 NetworkSandboxPolicy::Restricted,

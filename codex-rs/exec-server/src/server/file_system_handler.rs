@@ -297,14 +297,27 @@ impl FileSystemHandler {
 
     pub(crate) async fn remove(
         &self,
-        _params: FsRemoveParams,
+        params: FsRemoveParams,
     ) -> Result<FsRemoveResponse, JSONRPCErrorError> {
-        Err(invalid_request(
-            "fs/remove is disabled; destructive filesystem deletion requires the governed tool path"
-                .to_string(),
-        ))
+        let Some(sandbox) = params.sandbox.as_ref() else {
+            return Err(invalid_request(
+                "fs/remove without a governed sandbox context is disabled; destructive filesystem deletion requires the governed tool path"
+                    .to_string(),
+            ));
+        };
+        self.file_system
+            .remove(
+                &params.path,
+                RemoveOptions {
+                    recursive: params.recursive,
+                    force: params.force,
+                },
+                Some(sandbox),
+            )
+            .await
+            .map_err(map_fs_error)?;
+        Ok(FsRemoveResponse {})
     }
-
 
     pub(crate) async fn copy(
         &self,

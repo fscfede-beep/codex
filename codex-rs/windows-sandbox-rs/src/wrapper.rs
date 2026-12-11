@@ -65,7 +65,9 @@ pub fn create_windows_sandbox_command_args_for_permission_profile(
     deny_read_paths_override: &[AbsolutePathBuf],
     deny_write_paths_override: &[AbsolutePathBuf],
     codex_home: &Path,
+    allow_destructive_filesystem_effects: bool,
 ) -> Result<Vec<String>> {
+    let _ = allow_destructive_filesystem_effects;
     let permission_profile_json = serde_json::to_string(permission_profile)
         .unwrap_or_else(|err| panic!("failed to serialize permission profile: {err}"));
     let env_json = serde_json::to_string(env_map)

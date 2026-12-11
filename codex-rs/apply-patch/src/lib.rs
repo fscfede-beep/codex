@@ -933,7 +933,7 @@ mod tests {
             "*** Begin Patch\n*** Add File: a.txt\n+x\n*** End Patch"
         ));
         assert!(patch_is_destructive(
-            "*** Begin Patch\n*** Update File: a.txt\n@@\n-old\n+new\n*** Move to: b.txt\n*** End Patch"
+            "*** Begin Patch\n*** Update File: a.txt\n*** Move to: b.txt\n@@\n-old\n+new\n*** End Patch"
         ));
         assert!(!patch_is_destructive(
             "*** Begin Patch\n*** Update File: a.txt\n@@\n-old\n+new\n*** End Patch"
@@ -966,9 +966,7 @@ mod tests {
                 PathUri::parse("file:///workspace/a.txt").expect("path"),
                 ApplyPatchFileChange::Update {
                     unified_diff: "@@\n-old\n+new".to_string(),
-                    move_path: Some(
-                        PathUri::parse("file:///workspace/b.txt").expect("dest"),
-                    ),
+                    move_path: Some(PathUri::parse("file:///workspace/b.txt").expect("dest")),
                     new_content: "new".to_string(),
                 },
             )]),

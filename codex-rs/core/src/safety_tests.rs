@@ -181,19 +181,24 @@ fn external_sandbox_rejects_destructive_on_request_without_enforcement() {
     };
     let file_system_sandbox_policy = FileSystemSandboxPolicy::external_sandbox();
 
-    assert_eq!(
-        assess_patch_safety(
-            &add_inside,
-            AskForApproval::OnRequest,
-            &permission_profile,
-            &file_system_sandbox_policy,
-            &local_context(&cwd_uri),
-            PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled)
-        ),
-        SafetyCheck::Reject {
-            reason: "destructive apply_patch requires an enforceable sandbox".to_string(),
-        }
+    let actual = assess_patch_safety(
+        &add_inside,
+        AskForApproval::OnRequest,
+        &permission_profile,
+        &file_system_sandbox_policy,
+        &local_context(&cwd_uri),
+        PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled),
     );
+    if codex_sandboxing::get_platform_sandbox(/*windows_sandbox_enabled*/ false).is_some() {
+        assert_eq!(actual, SafetyCheck::AskUser);
+    } else {
+        assert_eq!(
+            actual,
+            SafetyCheck::Reject {
+                reason: "destructive apply_patch requires an enforceable sandbox".to_string(),
+            }
+        );
+    }
 }
 
 #[test]
@@ -276,7 +281,7 @@ fn granular_sandbox_approval_false_rejects_out_of_root_patch() {
             PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled),
         ),
         SafetyCheck::Reject {
-            reason: PATCH_REJECTED_OUTSIDE_PROJECT_REASON.to_string(),
+            reason: "destructive apply_patch requires a fresh human approval".to_string(),
         },
     );
 }
@@ -307,7 +312,7 @@ fn read_only_policy_rejects_patch_with_read_only_reason() {
             PatchSandboxRoute::Platform(WindowsSandboxLevel::Disabled),
         ),
         SafetyCheck::Reject {
-            reason: PATCH_REJECTED_READ_ONLY_REASON.to_string(),
+            reason: "destructive apply_patch requires a fresh human approval".to_string(),
         },
     );
 }

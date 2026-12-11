@@ -403,6 +403,7 @@ async fn run_command_under_sandbox(
                 environment_id: None,
                 network: network.as_ref(),
                 extra_allow_unix_sockets: allow_unix_sockets,
+                allow_destructive_filesystem_effects: false,
             })
             .map_err(|err| anyhow::anyhow!(err))?;
             // This CLI inherits the user's controlling terminal. Keep this deny
@@ -450,6 +451,7 @@ async fn run_command_under_sandbox(
                 sandbox_policy_cwd.as_path(),
                 use_legacy_landlock,
                 managed_network.as_ref(),
+                /*allow_destructive_filesystem_effects*/ false,
             );
             spawn_debug_sandbox_child(
                 codex_linux_sandbox_exe,
