@@ -221,6 +221,7 @@ fn filesystem_helper_platform_defaults_do_not_grant_applications_directory() {
                 environment_id: None,
                 network: None,
                 extra_allow_unix_sockets: &[],
+                allow_destructive_filesystem_effects: false,
             },
             profile,
             /*allowed_symlinked_codex_home*/ None,
@@ -301,6 +302,8 @@ fn process_platform_defaults_allow_scratch_without_granting_it_to_filesystem_hel
                 environment_id: None,
                 network: None,
                 extra_allow_unix_sockets: &[],
+
+                allow_destructive_filesystem_effects: false,
             },
             profile,
             /*allowed_symlinked_codex_home*/ None,
@@ -480,6 +483,7 @@ fn explicit_unreadable_paths_are_excluded_from_full_disk_read_and_write_access()
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .unwrap();
 
@@ -649,6 +653,7 @@ fn nested_protected_paths_cannot_be_bypassed_by_renaming_ancestors() {
                     environment_id: None,
                     network: None,
                     extra_allow_unix_sockets: &[],
+                    allow_destructive_filesystem_effects: false,
                 })
                 .expect("create seatbelt policy")
             };
@@ -752,6 +757,7 @@ fn prepared_managed_network_context_allows_only_its_proxy_ports() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .unwrap();
 
@@ -810,6 +816,7 @@ async fn prepared_managed_network_context_takes_precedence_over_live_proxy_socke
         environment_id: None,
         network: Some(&network_proxy),
         extra_allow_unix_sockets: &extra_allow_unix_sockets,
+        allow_destructive_filesystem_effects: false,
     })
     .expect("create seatbelt args");
 
@@ -854,6 +861,7 @@ async fn prepared_managed_network_context_takes_precedence_over_live_proxy_socke
         environment_id: None,
         network: Some(&network_proxy),
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("create seatbelt args for empty prepared policy");
 
@@ -897,6 +905,7 @@ fn explicit_unreadable_paths_are_excluded_from_readable_roots() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .unwrap();
 
@@ -1092,6 +1101,8 @@ fn preferences_access_requires_unrestricted_reads() {
                     environment_id: None,
                     network: None,
                     extra_allow_unix_sockets: &[],
+
+                    allow_destructive_filesystem_effects: false,
                 },
                 profile,
                 /*allowed_symlinked_codex_home*/ None,
@@ -1210,6 +1221,7 @@ fn restricted_reads_cannot_read_preferences_outside_allowed_roots() {
             environment_id: None,
             network: None,
             extra_allow_unix_sockets: &[],
+            allow_destructive_filesystem_effects: false,
         })
         .expect("build seatbelt command");
         Command::new(MACOS_PATH_TO_SEATBELT_EXECUTABLE)
@@ -1451,6 +1463,7 @@ fn create_seatbelt_args_allowlists_explicit_unix_socket_paths_without_proxy() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &extra_allow_unix_sockets,
+        allow_destructive_filesystem_effects: false,
     })
     .unwrap();
     let policy = seatbelt_policy_arg(&args);
@@ -1516,6 +1529,7 @@ async fn create_seatbelt_args_merges_proxy_and_explicit_unix_socket_paths() -> a
         environment_id: None,
         network: Some(&network_proxy),
         extra_allow_unix_sockets: &extra_allow_unix_sockets,
+        allow_destructive_filesystem_effects: false,
     })
     .unwrap();
 
@@ -1560,6 +1574,7 @@ fn create_seatbelt_args_preserves_full_network_with_explicit_unix_socket_paths()
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &extra_allow_unix_sockets,
+        allow_destructive_filesystem_effects: false,
     })
     .unwrap();
     let policy = seatbelt_policy_arg(&args);
@@ -2062,6 +2077,7 @@ fn create_seatbelt_args_uses_literal_non_directory_writable_roots() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("file writable root should be supported");
     let policy_text = seatbelt_policy_arg(&args);
@@ -2116,6 +2132,7 @@ fn seatbelt_allows_file_root_replacement_and_deletion() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("build seatbelt command");
 
@@ -2143,6 +2160,7 @@ fn seatbelt_allows_file_root_replacement_and_deletion() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("deleted file roots should remain usable by later commands");
 }
@@ -2174,6 +2192,7 @@ fn seatbelt_file_root_does_not_follow_replacement_symlink() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("build seatbelt command");
     fs::remove_file(&writable_file).expect("remove writable file");
@@ -2215,6 +2234,7 @@ fn seatbelt_protects_file_root_replaced_with_directory() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("build seatbelt command");
     fs::remove_file(&writable_file).expect("remove writable file");
@@ -2268,6 +2288,7 @@ fn seatbelt_does_not_follow_rebound_writable_root_ancestor() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("build seatbelt command");
 
@@ -2311,6 +2332,7 @@ fn seatbelt_prevents_writable_directory_root_rename() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("build seatbelt command");
 
@@ -2356,6 +2378,7 @@ fn seatbelt_protects_writable_root_created_as_directory() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+    allow_destructive_filesystem_effects: false,
     })
     .expect("build seatbelt command");
 
@@ -2410,6 +2433,7 @@ fn seatbelt_protects_resolved_target_of_symlinked_metadata_directory() {
         environment_id: None,
         network: None,
         extra_allow_unix_sockets: &[],
+        allow_destructive_filesystem_effects: false,
     })
     .expect("build seatbelt command");
 
